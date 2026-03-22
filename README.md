@@ -39,7 +39,6 @@ RenAIssance Project Tests for Prospective GSoC 2026 Applicants
 | Character Error Rate (CER) | **1.88%** |
 | MLM Recovery Rate | **12.5%** of residual errors recovered by BERT |
 
-The late-stage BERT integration successfully recovered a measurable subset of errors that the CRNN and lexicon decoder alone could not resolve, demonstrating the value of intersecting optical and grammatical probability spaces for historical OCR correction.
 
 ---
 
@@ -53,21 +52,30 @@ The late-stage BERT integration successfully recovered a measurable subset of er
   - Evaluated all pipelines using **jiwer** against the ground truth, reporting WER, CER, and a full substitution/deletion/insertion breakdown.
 
 #### Pipeline A - CRAFT-Based Region Detection & Sequential Transcription
-- **Stage 1 (Physics-Based Preprocessing & CRAFT Text Detection):** Loaded manuscript images, converted to grayscale, and applied adaptive Gaussian binarization to separate ink from background under uneven illumination. Performed morphological opening and dilation for noise removal and stroke recovery, then converted to RGB and rendered diagnostic visualizations. Ran CRAFT via the EasyOCR backend to generate character-affinity heatmaps, clustered into bounding boxes using DBSCAN. Selected the top 20 highest-confidence regions, sorted by vertical position to approximate reading order.
-- **Stage 2 (Qwen2.5-VL Transcription):** Passed each cropped region individually to Qwen2.5-VL-3B-Instruct with a structured prompt to transcribe the handwriting.
-- **Stage 3 (Flan-T5 Orthographic Correction & Evaluation):** Concatenated the 20 VLM outputs and passed them to Flan-T5-Large to normalize early modern Spanish spelling conventions.
+- **Stage 1 (Physics-Based Preprocessing & CRAFT Text Detection):** 
+    - Loaded manuscript images, converted to grayscale, and applied adaptive Gaussian binarization to separate ink from background under uneven illumination. Performed morphological opening and dilation for noise removal and stroke recovery, then converted to RGB and rendered diagnostic visualizations. Ran CRAFT via the EasyOCR backend to generate character-affinity heatmaps, clustered into bounding boxes using DBSCAN. Selected the top 20 highest-confidence regions, sorted by vertical position to approximate reading order.
+- **Stage 2 (Qwen2.5-VL Transcription):** 
+    - Passed each cropped region individually to Qwen2.5-VL-3B-Instruct with a structured prompt to transcribe the handwriting.
+- **Stage 3 (Flan-T5 Orthographic Correction & Evaluation):** 
+    - Concatenated the 20 VLM outputs and passed them to Flan-T5-Large to normalize early modern Spanish spelling conventions.
 - **Result →** WER: 91.52% | CER: 73.32% 
 
 #### Pipeline B - Florence-2 + SAM Geometric Layout Parsing & Masked Transcription
-- **Stage 1 (Florence-2 Macro Layout Detection & SAM Micro-Mask Generation):** Loaded Florence-2 in dense region captioning mode to detect 34 macro-level layout regions across the full manuscript page. Passed these boxes as spatial prompts to the Segment Anything Model (SAM), which generated pixel-accurate binary masks for each region. Both models were sequentially evicted from VRAM after use.
-- **Stage 2 (Qwen2.5-VL Transcription on Masked Regions):** Passed each of the 34 SAM-masked image crops individually to Qwen2.5-VL-3B-Instruct. Concatenated all 34 outputs in spatial order.
-- **Stage 3 (Flan-T5 Correction & Evaluation):** Applied the same Flan-T5 orthographic correction and evaluation.
+- **Stage 1 (Florence-2 Macro Layout Detection & SAM Micro-Mask Generation):** 
+    - Loaded Florence-2 in dense region captioning mode to detect 34 macro-level layout regions across the full manuscript page. Passed these boxes as spatial prompts to the Segment Anything Model (SAM), which generated pixel-accurate binary masks for each region. Both models were sequentially evicted from VRAM after use.
+- **Stage 2 (Qwen2.5-VL Transcription on Masked Regions):** 
+    - Passed each of the 34 SAM-masked image crops individually to Qwen2.5-VL-3B-Instruct. Concatenated all 34 outputs in spatial order.
+- **Stage 3 (Flan-T5 Correction & Evaluation):** 
+    - Applied the same Flan-T5 orthographic correction and evaluation.
 - **Result →** WER: 83.02% | CER: 55.01% 
 
 #### Pipeline C - Full-Page Native Inference with XML Spatial Structuring
-- **Stage 1 (Data Ingestion & Ground Truth Preparation):** Loaded the full-resolution manuscript JPEG with no preprocessing, cropping, or region detection. Parsed the ground truth DOCX programmatically to isolate the raw historical Spanish text, stripping English editorial notes.
-- **Stage 2 (Full-Page VLM Inference with XML Spatial Tagging):** Passed the entire manuscript page as a single image to Qwen2.5-VL-3B-Instruct. Prompted the model to transcribe all visible text and structure its output using XML spatial tags (`<main_text>` and `<marginalia>`), enabling coherent, full-context reasoning across the complete page in one inference call. Parsed the model output to extract only the `<main_text>` block for evaluation.
-- **Stage 3 (Flan-T5 Correction & Final Evaluation):** Segmented the extracted main text into logical chunks and applied Flan-T5 correction sequentially.
+- **Stage 1 (Data Ingestion & Ground Truth Preparation):** 
+    - Loaded the full-resolution manuscript JPEG with no preprocessing, cropping, or region detection. Parsed the ground truth DOCX programmatically to isolate the raw historical Spanish text, stripping English editorial notes.
+- **Stage 2 (Full-Page VLM Inference with XML Spatial Tagging):** 
+    - Passed the entire manuscript page as a single image to Qwen2.5-VL-3B-Instruct. Prompted the model to transcribe all visible text and structure its output using XML spatial tags (`<main_text>` and `<marginalia>`), enabling coherent, full-context reasoning across the complete page in one inference call. Parsed the model output to extract only the `<main_text>` block for evaluation.
+- **Stage 3 (Flan-T5 Correction & Final Evaluation):** 
+    - Segmented the extracted main text into logical chunks and applied Flan-T5 correction sequentially.
 - **Result →** WER: 61.79% | CER: 22.76% 
 
 #### Outcome
